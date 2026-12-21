@@ -172,7 +172,10 @@ impl App for RadarApp {
                             .map_err(|e| e.to_string()),
                         )
                     }),
-                    Screen::Settings => return render::render(),
+                    Screen::Settings => {
+                        model.loading = false;
+                        return render::render();
+                    }
                 };
                 return Command::all([render::render(), cmd]);
             }
@@ -250,5 +253,63 @@ mod tests {
         let _ = app.update(Event::MatchesLoaded(Err("offline".into())), &mut m);
         assert_eq!(m.error.as_deref(), Some("offline")); // cached data kept
         assert_eq!(m.opportunities.len(), 1);
+    }
+
+    #[test]
+    fn settings_refresh_never_loads() {
+        let app = RadarApp;
+        let mut m = Model::default();
+        let _ = app.update(Event::Navigate(Screen::Settings), &mut m);
+        assert_eq!(m.screen, Screen::Settings);
+        assert!(!m.loading);
+        let _ = app.update(Event::Refresh, &mut m);
+        assert!(!m.loading);
+    }
+
+    #[test]
+    fn settings_events_reach_view() {
+        let app = RadarApp;
+        let mut m = Model::default();
+        let _ = app.update(Event::SetServerUrl("http://host:9000/".into()), &mut m);
+        let _ = app.update(Event::SetHasToken(true), &mut m);
+        let v = app.view(&m);
+        assert_eq!(v.server_url, "http://host:9000/");
+        assert!(v.has_token);
+    }
+
+    #[test]
+    fn overview_error_keeps_cache() {
+        let app = RadarApp;
+        let mut m = Model::default();
+        let _ = app.update(Event::OverviewLoaded(Ok("{}".into())), &mut m);
+        assert!(m.overview.is_some());
+        assert!(!m.loading);
+        let _ = app.update(Event::OverviewLoaded(Err("down".into())), &mut m);
+        assert_eq!(m.error.as_deref(), Some("down"));
+        assert!(m.overview.is_some());
+    }
+
+    #[test]
+    fn parse_error_sets_error_and_clears_loading() {
+        let app = RadarApp;
+        let mut m = Model {
+            loading: true,
+            ..Model::default()
+        };
+        let _ = app.update(Event::ProposalsLoaded(Ok("nope".into())), &mut m);
+        assert!(!m.loading);
+        assert!(m.error.is_some());
+        assert!(m.proposals.is_empty());
+    }
+
+    #[test]
+    fn refresh_clears_error_and_loads() {
+        let app = RadarApp;
+        let mut m = Model::default();
+        let _ = app.update(Event::MatchesLoaded(Err("offline".into())), &mut m);
+        assert!(m.error.is_some());
+        let _ = app.update(Event::Navigate(Screen::Matches), &mut m);
+        assert!(m.loading);
+        assert!(m.error.is_none());
     }
 }
