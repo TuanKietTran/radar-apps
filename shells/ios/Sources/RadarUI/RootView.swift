@@ -4,7 +4,6 @@ import SwiftUI
 
 public struct RootView: View {
     @EnvironmentObject private var store: RadarStore
-    @State private var showingSettings = false
 
     public init() {}
 
@@ -20,17 +19,8 @@ public struct RootView: View {
                 .tabItem { Label("Proposals", systemImage: "doc.text") }
             SubmissionsView()
                 .tabItem { Label("Outbox", systemImage: "tray.and.arrow.up") }
-        }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button { showingSettings = true } label: {
-                    Image(systemName: "gearshape")
-                }
-                .accessibilityLabel("Settings")
-            }
-        }
-        .sheet(isPresented: $showingSettings) {
             SettingsView()
+                .tabItem { Label("Settings", systemImage: "gearshape") }
         }
         .task { store.send(.appStarted) }
     }
