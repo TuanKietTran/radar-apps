@@ -1,0 +1,17 @@
+[package]
+name = "radar-ffi"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+crux_core.workspace = true
+radar-core = { path = "../radar-core" }
+uniffi = { version = "0.33", features = ["cli"] }
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
