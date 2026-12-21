@@ -4,6 +4,13 @@ version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 
+[features]
+typegen = ["crux_core/typegen", "crux_http/typegen"]
+
+[[bin]]
+name = "typegen"
+required-features = ["typegen"]
+
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
