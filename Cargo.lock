@@ -1135,6 +1135,7 @@ dependencies = [
 name = "radar-ffi"
 version = "0.1.0"
 dependencies = [
+ "bincode",
  "crux_core",
  "radar-core",
  "uniffi",

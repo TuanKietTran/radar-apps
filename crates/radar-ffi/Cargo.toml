@@ -15,3 +15,7 @@ uniffi = { version = "0.33", features = ["cli"] }
 [[bin]]
 name = "uniffi-bindgen"
 path = "src/bin/uniffi-bindgen.rs"
+
+[dev-dependencies]
+bincode = "1"
+radar-core = { path = "../radar-core" }
