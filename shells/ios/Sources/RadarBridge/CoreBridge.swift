@@ -61,7 +61,15 @@ public final class StubCoreBridge: RadarCoreBridge {
 
     public func send(_ event: CoreEvent) {
         switch event {
-        case .appStarted, .refreshOverview:
+        case .appStarted:
+            // Stub has no data to fetch; mark every tab loaded so none
+            // sits in the idle/loading spinner until pull-to-refresh.
+            viewModel.overview.state = .loaded
+            viewModel.opportunitiesState = .loaded
+            viewModel.matchesState = .loaded
+            viewModel.proposalsState = .loaded
+            viewModel.submissionsState = .loaded
+        case .refreshOverview:
             viewModel.overview.state = .loaded
         case .refreshOpportunities:
             viewModel.opportunitiesState = .loaded
@@ -72,12 +80,25 @@ public final class StubCoreBridge: RadarCoreBridge {
         case .refreshSubmissions:
             viewModel.submissionsState = .loaded
         case .saveSettings(let url):
-            viewModel.settings.serverURL = url
+            if let normalized = Self.normalizedServerURL(url) {
+                viewModel.settings.serverURL = normalized
+            } // blank/invalid input keeps the previous URL
         case .approveProposal, .rejectProposal, .queueSubmission,
              .cancelSubmission, .httpResponse, .httpFailed:
             break // core owns these transitions; stub has no state to change
         }
         viewModel.settings.hasToken = tokenStore.loadToken() != nil
         onChange?()
+    }
+
+    /// Trimmed http(s) URL with a host and no trailing slash, or nil.
+    static func normalizedServerURL(_ raw: String) -> String? {
+        var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        while value.hasSuffix("/") { value.removeLast() }
+        guard let url = URL(string: value),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              url.host != nil else { return nil }
+        return value
     }
 }

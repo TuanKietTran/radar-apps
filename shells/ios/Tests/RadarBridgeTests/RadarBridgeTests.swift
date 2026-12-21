@@ -28,6 +28,26 @@ final class RadarBridgeTests: XCTestCase {
         XCTAssertFalse(bridge.viewModel.settings.hasToken)
     }
 
+    func testAppStartedLoadsEveryTab() {
+        let bridge = StubCoreBridge(tokenStore: InMemoryTokenStore())
+        bridge.send(.appStarted)
+        XCTAssertEqual(bridge.viewModel.overview.state, .loaded)
+        XCTAssertEqual(bridge.viewModel.opportunitiesState, .loaded)
+        XCTAssertEqual(bridge.viewModel.matchesState, .loaded)
+        XCTAssertEqual(bridge.viewModel.proposalsState, .loaded)
+        XCTAssertEqual(bridge.viewModel.submissionsState, .loaded)
+    }
+
+    func testSaveSettingsRejectsBlankAndInvalid() {
+        let bridge = StubCoreBridge(tokenStore: InMemoryTokenStore())
+        for bad in ["", "   ", "not a url", "ftp://example.com", "http://"] {
+            bridge.send(.saveSettings(serverURL: bad))
+            XCTAssertEqual(bridge.viewModel.settings.serverURL, "http://127.0.0.1:8000", bad)
+        }
+        bridge.send(.saveSettings(serverURL: " https://radar.example.com/ "))
+        XCTAssertEqual(bridge.viewModel.settings.serverURL, "https://radar.example.com")
+    }
+
     func testInMemoryTokenStoreRoundTrip() throws {
         let tokens = InMemoryTokenStore()
         XCTAssertNil(tokens.loadToken())

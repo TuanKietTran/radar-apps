@@ -16,6 +16,7 @@ struct SettingsView: View {
                         .textContentType(.URL)
                         .autocorrectionDisabled()
                     Button("Save server") { store.send(.saveSettings(serverURL: serverURL)) }
+                        .disabled(serverURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 Section("Access token") {
                     Text(store.viewModel.settings.hasToken ? "Token saved in Keychain" : "No token saved")
