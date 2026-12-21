@@ -1,0 +1,6 @@
+target/
+*.xcuserstate
+.gradle/
+build/
+node_modules/
+.env
