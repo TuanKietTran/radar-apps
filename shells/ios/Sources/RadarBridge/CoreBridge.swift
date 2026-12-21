@@ -14,6 +14,9 @@ public enum CoreEvent: Equatable, Sendable {
     case queueSubmission(opportunityId: String)
     case cancelSubmission(id: String)
     case saveSettings(serverURL: String)
+    /// Shell saved/deleted the Keychain token; re-read presence only,
+    /// never triggers a data refresh.
+    case tokenChanged
     case httpResponse(id: String, status: Int, body: Data)
     case httpFailed(id: String, message: String)
 }
@@ -83,6 +86,8 @@ public final class StubCoreBridge: RadarCoreBridge {
             if let normalized = Self.normalizedServerURL(url) {
                 viewModel.settings.serverURL = normalized
             } // blank/invalid input keeps the previous URL
+        case .tokenChanged:
+            break // hasToken re-read below; no tab state changes
         case .approveProposal, .rejectProposal, .queueSubmission,
              .cancelSubmission, .httpResponse, .httpFailed:
             break // core owns these transitions; stub has no state to change
@@ -95,10 +100,12 @@ public final class StubCoreBridge: RadarCoreBridge {
     static func normalizedServerURL(_ raw: String) -> String? {
         var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         while value.hasSuffix("/") { value.removeLast() }
-        guard let url = URL(string: value),
-              let scheme = url.scheme?.lowercased(),
+        guard let parts = URLComponents(string: value),
+              let scheme = parts.scheme?.lowercased(),
               scheme == "http" || scheme == "https",
-              url.host != nil else { return nil }
+              parts.host != nil,
+              parts.user == nil, parts.password == nil,
+              parts.query == nil, parts.fragment == nil else { return nil }
         return value
     }
 }

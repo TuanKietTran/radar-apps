@@ -16,7 +16,7 @@ gate. Real submissions are never enabled from the shell.
   (Keychain on Apple platforms), `HttpEffectExecutor`, and
   `StubCoreBridge` standing in until the generated bindings land.
 - `Sources/RadarUI/` - SwiftUI screens: Overview, Opportunities,
-  Matches, Proposals, Outbox tabs, Settings sheet (server URL, token).
+  Matches, Proposals, Outbox tabs, Settings tab (server URL, token).
   Guarded with `canImport(SwiftUI)` so the package builds on Linux.
 - `App/RadarApp.swift` - `@main` entry for the Xcode app target.
 - `Tests/RadarBridgeTests/` - bridge/token/executor tests.
@@ -44,7 +44,7 @@ inactive.
 4. For a local Radar server over plain HTTP, allow local networking in
    the app Info.plist: `NSAppTransportSecurity` ->
    `NSAllowsLocalNetworking = YES`. Use HTTPS for any remote server.
-5. Run on simulator/device, open Settings, set the server URL and save
+5. Run on simulator/device, open the Settings tab, set the server URL and save
    the bearer token (stored in Keychain, this-device-only).
 
 ## Switching to radar-ffi

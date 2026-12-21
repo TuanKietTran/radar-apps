@@ -40,12 +40,27 @@ final class RadarBridgeTests: XCTestCase {
 
     func testSaveSettingsRejectsBlankAndInvalid() {
         let bridge = StubCoreBridge(tokenStore: InMemoryTokenStore())
-        for bad in ["", "   ", "not a url", "ftp://example.com", "http://"] {
+        for bad in ["", "   ", "not a url", "ftp://example.com", "http://",
+                    "https://user:pass@radar.example.com", "https://radar.example.com/?x=1",
+                    "https://radar.example.com/#frag"] {
             bridge.send(.saveSettings(serverURL: bad))
             XCTAssertEqual(bridge.viewModel.settings.serverURL, "http://127.0.0.1:8000", bad)
         }
         bridge.send(.saveSettings(serverURL: " https://radar.example.com/ "))
         XCTAssertEqual(bridge.viewModel.settings.serverURL, "https://radar.example.com")
+    }
+
+    func testTokenChangedUpdatesPresenceWithoutRefresh() throws {
+        let tokens = InMemoryTokenStore()
+        let bridge = StubCoreBridge(tokenStore: tokens)
+        try tokens.saveToken("secret")
+        bridge.send(.tokenChanged)
+        XCTAssertTrue(bridge.viewModel.settings.hasToken)
+        XCTAssertEqual(bridge.viewModel.overview.state, .idle)
+        try tokens.deleteToken()
+        bridge.send(.tokenChanged)
+        XCTAssertFalse(bridge.viewModel.settings.hasToken)
+        XCTAssertEqual(bridge.viewModel.overview.state, .idle)
     }
 
     func testInMemoryTokenStoreRoundTrip() throws {

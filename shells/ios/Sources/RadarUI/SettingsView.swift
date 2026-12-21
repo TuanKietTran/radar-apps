@@ -26,7 +26,7 @@ struct SettingsView: View {
                         do {
                             try store.tokenStore.saveToken(token)
                             token = ""
-                            store.send(.refreshOverview) // re-read hasToken via core
+                            store.send(.tokenChanged)
                         } catch {
                             errorMessage = "Could not save token to Keychain."
                         }
@@ -36,7 +36,7 @@ struct SettingsView: View {
                         Button("Delete token", role: .destructive) {
                             do {
                                 try store.tokenStore.deleteToken()
-                                store.send(.refreshOverview)
+                                store.send(.tokenChanged)
                             } catch {
                                 errorMessage = "Could not delete token from Keychain."
                             }
