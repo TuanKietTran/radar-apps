@@ -1,0 +1,9 @@
+[application]
+name = "radar-web"
+default_platform = "web"
+
+[web.app]
+title = "Project Radar"
+
+[web.watcher]
+reload_html = true
