@@ -25,6 +25,7 @@ pub struct Settings {
     pub server_url: String,
     pub has_token: bool,
 }
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -97,6 +98,35 @@ fn get(model: &Model, path: &str) -> crux_http::command::RequestBuilder<Effect, 
     Http::get(url)
 }
 
+fn fetch(
+    model: &Model,
+    path: &str,
+    loaded: fn(Result<String, String>) -> Event,
+) -> Command<Effect, Event> {
+    get(model, path).build().then_send(move |r| {
+        loaded(
+            r.map(|x| {
+                String::from_utf8_lossy(x.body().map(Vec::as_slice).unwrap_or_default())
+                    .into_owned()
+            })
+            .map_err(|e| e.to_string()),
+        )
+    })
+}
+
+fn apply_loaded<T>(
+    model: &mut Model,
+    result: Result<String, String>,
+    parse: fn(&str) -> Result<T, String>,
+    assign: fn(&mut Model, T),
+) {
+    model.loading = false;
+    match result.and_then(|b| parse(&b)) {
+        Ok(v) => assign(model, v),
+        Err(e) => model.error = Some(e),
+    }
+}
+
 impl App for RadarApp {
     type Event = Event;
     type Model = Model;
@@ -115,63 +145,15 @@ impl App for RadarApp {
                 model.loading = true;
                 model.error = None;
                 let cmd = match model.screen {
-                    Screen::Overview => get(model, "/api/overview").build().then_send(|r| {
-                        Event::OverviewLoaded(
-                            r.map(|x| {
-                                String::from_utf8_lossy(
-                                    x.body().map(Vec::as_slice).unwrap_or_default(),
-                                )
-                                .into_owned()
-                            })
-                            .map_err(|e| e.to_string()),
-                        )
-                    }),
+                    Screen::Overview => fetch(model, "/api/overview", Event::OverviewLoaded),
                     Screen::Opportunities => {
-                        get(model, "/api/opportunities").build().then_send(|r| {
-                            Event::OpportunitiesLoaded(
-                                r.map(|x| {
-                                    String::from_utf8_lossy(
-                                        x.body().map(Vec::as_slice).unwrap_or_default(),
-                                    )
-                                    .into_owned()
-                                })
-                                .map_err(|e| e.to_string()),
-                            )
-                        })
+                        fetch(model, "/api/opportunities", Event::OpportunitiesLoaded)
                     }
-                    Screen::Matches => get(model, "/api/matches").build().then_send(|r| {
-                        Event::MatchesLoaded(
-                            r.map(|x| {
-                                String::from_utf8_lossy(
-                                    x.body().map(Vec::as_slice).unwrap_or_default(),
-                                )
-                                .into_owned()
-                            })
-                            .map_err(|e| e.to_string()),
-                        )
-                    }),
-                    Screen::Proposals => get(model, "/api/proposals").build().then_send(|r| {
-                        Event::ProposalsLoaded(
-                            r.map(|x| {
-                                String::from_utf8_lossy(
-                                    x.body().map(Vec::as_slice).unwrap_or_default(),
-                                )
-                                .into_owned()
-                            })
-                            .map_err(|e| e.to_string()),
-                        )
-                    }),
-                    Screen::Submissions => get(model, "/api/submissions").build().then_send(|r| {
-                        Event::SubmissionsLoaded(
-                            r.map(|x| {
-                                String::from_utf8_lossy(
-                                    x.body().map(Vec::as_slice).unwrap_or_default(),
-                                )
-                                .into_owned()
-                            })
-                            .map_err(|e| e.to_string()),
-                        )
-                    }),
+                    Screen::Matches => fetch(model, "/api/matches", Event::MatchesLoaded),
+                    Screen::Proposals => fetch(model, "/api/proposals", Event::ProposalsLoaded),
+                    Screen::Submissions => {
+                        fetch(model, "/api/submissions", Event::SubmissionsLoaded)
+                    }
                     Screen::Settings => {
                         model.loading = false;
                         return render::render();
@@ -179,40 +161,19 @@ impl App for RadarApp {
                 };
                 return Command::all([render::render(), cmd]);
             }
-            Event::OverviewLoaded(r) => {
-                model.loading = false;
-                match r.and_then(|b| serde_json::from_str(&b).map_err(|e| e.to_string())) {
-                    Ok(v) => model.overview = Some(v),
-                    Err(e) => model.error = Some(e),
-                }
-            }
+            Event::OverviewLoaded(r) => apply_loaded(
+                model,
+                r,
+                |b| serde_json::from_str(b).map_err(|e: serde_json::Error| e.to_string()),
+                |m, v| m.overview = Some(v),
+            ),
             Event::OpportunitiesLoaded(r) => {
-                model.loading = false;
-                match r.and_then(|b| parse_list(&b)) {
-                    Ok(v) => model.opportunities = v,
-                    Err(e) => model.error = Some(e),
-                }
+                apply_loaded(model, r, parse_list, |m, v| m.opportunities = v)
             }
-            Event::MatchesLoaded(r) => {
-                model.loading = false;
-                match r.and_then(|b| parse_list(&b)) {
-                    Ok(v) => model.matches = v,
-                    Err(e) => model.error = Some(e),
-                }
-            }
-            Event::ProposalsLoaded(r) => {
-                model.loading = false;
-                match r.and_then(|b| parse_list(&b)) {
-                    Ok(v) => model.proposals = v,
-                    Err(e) => model.error = Some(e),
-                }
-            }
+            Event::MatchesLoaded(r) => apply_loaded(model, r, parse_list, |m, v| m.matches = v),
+            Event::ProposalsLoaded(r) => apply_loaded(model, r, parse_list, |m, v| m.proposals = v),
             Event::SubmissionsLoaded(r) => {
-                model.loading = false;
-                match r.and_then(|b| parse_list(&b)) {
-                    Ok(v) => model.submissions = v,
-                    Err(e) => model.error = Some(e),
-                }
+                apply_loaded(model, r, parse_list, |m, v| m.submissions = v)
             }
         }
         render::render()
